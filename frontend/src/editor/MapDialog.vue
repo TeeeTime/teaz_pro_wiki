@@ -4,7 +4,7 @@ import { Icon } from '@teeetime/teaz-pro-ui'
 import { errorMessage } from '@/api'
 import Modal from '@/components/Modal.vue'
 import MapView from './MapView.vue'
-import { parseInput, parseLink, round, type Parsed, type Place } from './locations'
+import { linkProvider, parseInput, parseLink, round, type Parsed, type Place } from './locations'
 import { resolveShortLink, searchPlaces, type PlaceResult } from './maps-api'
 import { MAP_ASPECTS, MAP_LOOKS, MAX_ZOOM, MIN_ZOOM, type MapAspect, type MapInsertLayout, type MapItem, type MapLook } from './maps'
 
@@ -32,6 +32,11 @@ const results = ref<PlaceResult[]>([])
 const item = ref<MapItem | null>(props.item ? { ...props.item } : null)
 const layout = ref<MapInsertLayout>('single')
 const inserting = computed(() => !props.item)
+const PROVIDER_NAMES = { google: 'Google Maps', apple: 'Apple Maps', osm: 'OpenStreetMap' } as const
+const linkedApp = computed(() => {
+  const provider = linkProvider(item.value?.link)
+  return provider ? PROVIDER_NAMES[provider] : null
+})
 
 function choose(place: Place) {
   const previous = item.value
@@ -44,6 +49,7 @@ function choose(place: Place) {
     caption: previous?.caption ?? '',
     aspect: previous?.aspect ?? '16:9',
     look: previous?.look ?? 'stylized',
+    link: place.link,
   }
   results.value = []
 }
@@ -60,7 +66,12 @@ async function find() {
   results.value = []
   try {
     let parsed: Parsed = parseInput(text)
-    if (parsed.kind === 'short-link') parsed = parseLink(await resolveShortLink(parsed.url))
+    if (parsed.kind === 'short-link') {
+      // Keep the short link itself: it opens the place in the app on phones too.
+      const short = parsed.url
+      parsed = parseLink(await resolveShortLink(short))
+      if (parsed.kind === 'place' && linkProvider(short)) parsed.place.link = short
+    }
     if (parsed.kind === 'place') {
       choose(parsed.place)
     } else if (parsed.kind === 'search') {
@@ -119,7 +130,7 @@ function save() {
 
     <div v-if="item" class="settings">
       <div class="settings__preview">
-        <MapView :item="item" mode="pick" @zoom="(zoom) => update({ zoom })" @move="(lat, lng) => update({ lat: round(lat), lng: round(lng) })" />
+        <MapView :item="item" mode="pick" @zoom="(zoom) => update({ zoom })" @move="(lat, lng) => update({ lat: round(lat), lng: round(lng), link: undefined })" />
         <p class="hint">Zoom with + and − or the mouse wheel. Click the map to move the pin. Readers see this view and can open the place in a maps app.</p>
       </div>
       <div class="settings__side">
@@ -192,6 +203,7 @@ function save() {
           </div>
         </div>
         <p class="hint settings__coords">{{ item.lat }}, {{ item.lng }}</p>
+        <p v-if="linkedApp" class="hint">{{ linkedApp }} opens the linked place. Moving the pin opens the pin’s spot instead.</p>
       </div>
     </div>
 

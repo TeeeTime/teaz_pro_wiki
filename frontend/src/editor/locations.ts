@@ -12,6 +12,8 @@ export interface Place {
   name?: string
   /** The link's own zoom level, if it had one. */
   zoom?: number
+  /** The link the place came from: its app opens the place itself (a POI), not only its coordinates. */
+  link?: string
 }
 
 export type Parsed =
@@ -26,6 +28,28 @@ const SHORT_LINK_HOSTS = ['maps.app.goo.gl', 'goo.gl', 'g.co', 'apple.co', 'maps
 
 export function isShortLinkHost(host: string): boolean {
   return SHORT_LINK_HOSTS.includes(host.toLowerCase())
+}
+
+export type MapProvider = 'google' | 'apple' | 'osm'
+
+/*
+ * Which app a stored link opens, or null for anything else (only https links
+ * to these hosts are ever opened; the backend checks the same, ContentText).
+ */
+export function linkProvider(link: string | undefined): MapProvider | null {
+  if (!link) return null
+  let url: URL
+  try {
+    url = new URL(link)
+  } catch {
+    return null
+  }
+  if (url.protocol !== 'https:' || url.username || url.password || url.port) return null
+  const host = url.hostname.toLowerCase()
+  if (/^((www|maps)\.)?google\.[a-z]{2,3}(\.[a-z]{2})?$/.test(host) || ['maps.app.goo.gl', 'goo.gl', 'g.co'].includes(host)) return 'google'
+  if (['maps.apple.com', 'beta.maps.apple.com', 'maps.apple', 'apple.co'].includes(host)) return 'apple'
+  if (['openstreetmap.org', 'www.openstreetmap.org', 'osm.org'].includes(host)) return 'osm'
+  return null
 }
 
 function valid(lat: number, lng: number): boolean {
@@ -184,8 +208,14 @@ function osmLink(url: URL): Parsed {
   return { kind: 'unknown-link' }
 }
 
-/** A followed short link's target, or any pasted link. */
+/** A followed short link's target, or any pasted link. A place found in it keeps the link. */
 export function parseLink(link: string): Parsed {
+  const parsed = parseLinkOnly(link)
+  if (parsed.kind === 'place' && !parsed.place.link && linkProvider(link)) parsed.place.link = link
+  return parsed
+}
+
+function parseLinkOnly(link: string): Parsed {
   let url: URL
   try {
     url = new URL(link)

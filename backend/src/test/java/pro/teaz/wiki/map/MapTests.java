@@ -71,5 +71,15 @@ class MapTests {
 		assertThat(content.check(satellite)).contains("Our office");
 		String unknown = page.replace("\"aspect\":\"16:9\"", "\"aspect\":\"16:9\",\"look\":\"terrain\"");
 		assertThatThrownBy(() -> content.check(unknown)).hasMessageContaining("unknown look");
+		for (String link : new String[] {"https://maps.app.goo.gl/abc", "https://www.google.de/maps/place/X/@52.5,13.4,17z",
+				"https://maps.apple.com/?ll=52.5,13.4", "https://www.openstreetmap.org/?mlat=52.5&mlon=13.4"}) {
+			String linked = page.replace("\"aspect\":\"16:9\"", "\"aspect\":\"16:9\",\"link\":\"" + link + "\"");
+			assertThat(content.check(linked)).contains("Our office");
+		}
+		for (String link : new String[] {"javascript:alert(1)", "http://maps.app.goo.gl/abc", "https://evil.example/maps",
+				"https://google.com.evil.example/maps", "https://user@maps.apple.com/", "https://goo.gl:8443/x"}) {
+			String linked = page.replace("\"aspect\":\"16:9\"", "\"aspect\":\"16:9\",\"link\":\"" + link + "\"");
+			assertThatThrownBy(() -> content.check(linked)).as(link).hasMessageContaining("not from a maps app");
+		}
 	}
 }

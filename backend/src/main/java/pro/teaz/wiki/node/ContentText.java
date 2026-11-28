@@ -1,5 +1,7 @@
 package pro.teaz.wiki.node;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -29,6 +31,11 @@ public class ContentText {
 
 	/** A map's look (frontend maps.ts MAP_LOOKS); missing means stylized. */
 	private static final Set<String> MAP_LOOKS = Set.of("stylized", "satellite");
+
+	/** Hosts a map's source link may point to (frontend locations.ts linkProvider). */
+	private static final Pattern MAP_LINK_HOST = Pattern.compile(
+			"((www|maps)\\.)?google\\.[a-z]{2,3}(\\.[a-z]{2})?|maps\\.app\\.goo\\.gl|goo\\.gl|g\\.co"
+					+ "|(beta\\.)?maps\\.apple\\.com|maps\\.apple|apple\\.co|(www\\.)?openstreetmap\\.org|osm\\.org");
 
 	private final JsonMapper json;
 
@@ -88,7 +95,7 @@ public class ContentText {
 		if (!INLINE.contains(type)) text.append('\n');
 	}
 
-	/** The browser builds maps and map links from these: numbers in range, known looks only. */
+	/** The browser builds maps and map links from these: numbers in range, known looks, maps apps' links only. */
 	private static void checkMap(JsonNode map) {
 		JsonNode lat = map.path("lat");
 		JsonNode lng = map.path("lng");
@@ -100,6 +107,22 @@ public class ContentText {
 		JsonNode look = map.path("look");
 		if (!look.isMissingNode() && !look.isNull() && !MAP_LOOKS.contains(look.asString(""))) {
 			throw badRequest("A map on the page has an unknown look.");
+		}
+		JsonNode link = map.path("link");
+		if (!link.isMissingNode() && !link.isNull() && !isMapLink(link)) {
+			throw badRequest("A map on the page has a link that is not from a maps app.");
+		}
+	}
+
+	/** Readers open it: https to a maps app's host only. */
+	private static boolean isMapLink(JsonNode link) {
+		if (!link.isString() || link.asString().length() > 2000) return false;
+		try {
+			URI uri = new URI(link.asString());
+			return "https".equals(uri.getScheme()) && uri.getRawUserInfo() == null && uri.getPort() == -1
+					&& uri.getHost() != null && MAP_LINK_HOST.matcher(uri.getHost().toLowerCase()).matches();
+		} catch (URISyntaxException e) {
+			return false;
 		}
 	}
 

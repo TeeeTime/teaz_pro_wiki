@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Map as MapboxMap, Marker } from 'mapbox-gl'
 import { Icon, useTheme } from '@teeetime/teaz-pro-ui'
 import { usePopover } from '@/popover'
-import { appleMapsUrl, googleMapsUrl, osmUrl } from './locations'
+import { appleMapsUrl, googleMapsUrl, linkProvider, osmUrl } from './locations'
 import { MAX_ZOOM, MIN_ZOOM, type MapItem } from './maps'
 import { mapStyle } from './mapStyles'
 
@@ -45,11 +45,13 @@ const ariaLabel = computed(() => `Map: ${label.value || `${props.item.lat}, ${pr
 const aspectRatio = computed(() => props.item.aspect.replace(':', ' / '))
 
 const links = computed(() => {
-  const { lat, lng, zoom } = props.item
+  const { lat, lng, zoom, link } = props.item
+  // The link the place came from opens the place itself in its own app.
+  const provider = linkProvider(link)
   return [
-    { label: 'Google Maps', href: googleMapsUrl(lat, lng) },
-    { label: 'Apple Maps', href: appleMapsUrl(lat, lng, label.value) },
-    { label: 'OpenStreetMap', href: osmUrl(lat, lng, zoom) },
+    { label: 'Google Maps', href: provider === 'google' ? link! : googleMapsUrl(lat, lng) },
+    { label: 'Apple Maps', href: provider === 'apple' ? link! : appleMapsUrl(lat, lng, label.value) },
+    { label: 'OpenStreetMap', href: provider === 'osm' ? link! : osmUrl(lat, lng, zoom) },
   ]
 })
 

@@ -32,6 +32,12 @@ export interface MapItem {
   aspect: MapAspect
   /** Missing in maps from before there was a choice: stylized. */
   look?: MapLook
+  /**
+   * The Google Maps, Apple Maps or OSM link the place came from, if any:
+   * that app opens the link, so it shows the place itself (name, photos, …)
+   * instead of a pin at the coordinates. Dropped when the pin is moved.
+   */
+  link?: string
 }
 
 export interface MapBlockAttrs {
