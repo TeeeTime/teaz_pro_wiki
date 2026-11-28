@@ -5,7 +5,9 @@ COPY package.json package-lock.json ./
 # git: @teeetime/teaz-pro-ui is a GitHub dependency, built by npm on install.
 RUN apk add --no-cache git && npm ci
 COPY . .
-RUN npm run build
+# Public Mapbox token from the root .env (compose.yml); Vite prefers it to .env files.
+ARG VITE_MAPBOX_TOKEN=""
+RUN VITE_MAPBOX_TOKEN="$VITE_MAPBOX_TOKEN" npm run build
 
 FROM nginx:1.28-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf

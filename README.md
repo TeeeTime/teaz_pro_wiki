@@ -49,8 +49,9 @@ live in `frontend/src/editor/mapStyles.ts`: colors from the themes' tokens,
 no points of interest, quiet roads. Mapbox GL (~530 kB gzipped) is only
 loaded by pages that have a map.
 
-- **Token**: a *public* Mapbox token (`pk.…`) in `frontend/.env.production`
-  as `VITE_MAPBOX_TOKEN` (local dev: `frontend/.env.local`). It ends up in
+- **Token**: a *public* Mapbox token (`pk.…`) as `VITE_MAPBOX_TOKEN` in the
+  root `.env` (see Deployment); compose.yml passes it to the frontend build.
+  Local dev: `frontend/.env.local`. It ends up in
   the browser, so in the Mapbox account restrict it to the URL
   `https://wiki.teaz.pro` (and `http://localhost:5173` for a dev token).
   Without a token, maps say they're not set up.
@@ -247,6 +248,8 @@ SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/wiki
 SPRING_DATASOURCE_USERNAME=wiki
 SPRING_DATASOURCE_PASSWORD=<the password given to the wiki role>
 WIKI_KEYCLOAK_ADMIN_CLIENT_SECRET=<secret of the wiki-admin client>
+# Public token for maps (see "Maps"); built into the frontend.
+VITE_MAPBOX_TOKEN=pk.<token restricted to https://wiki.teaz.pro>
 ```
 
 Then, as for every app:
