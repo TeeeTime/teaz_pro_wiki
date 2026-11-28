@@ -5,6 +5,8 @@ interface ImportMetaEnv {
   readonly VITE_KEYCLOAK_URL?: string
   readonly VITE_KEYCLOAK_REALM: string
   readonly VITE_KEYCLOAK_CLIENT_ID: string
+  /** Public Mapbox token (pk.…) for maps in pages. Unset = maps show “not set up”. */
+  readonly VITE_MAPBOX_TOKEN?: string
 }
 
 interface ImportMeta {
