@@ -1,19 +1,23 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import type * as Leaflet from 'leaflet'
-import { Icon } from '@teeetime/teaz-pro-ui'
+import type { Map as MapboxMap, Marker } from 'mapbox-gl'
+import { Icon, useTheme } from '@teeetime/teaz-pro-ui'
 import { usePopover } from '@/popover'
 import { appleMapsUrl, googleMapsUrl, osmUrl } from './locations'
 import { MAX_ZOOM, MIN_ZOOM, type MapItem } from './maps'
+import { mapStyle } from './mapStyles'
 
 /*
- * One map: OpenStreetMap tiles through our backend (/api/map/tiles, which
- * caches them), the pin in the middle at the stored zoom.
+ * One map, drawn by Mapbox GL in the style of the current color scheme
+ * (mapStyles.ts), with the pin in the middle at the stored zoom.
  * - read: fixed; a click offers the place in Google Maps, Apple Maps or OSM.
  * - edit: fixed, no menu (the editor puts its own buttons over it).
  * - pick: the map dialog; zoom with the buttons or the wheel (always around
  *   the pin), a click moves the pin there.
- * Leaflet is loaded on first use, so pages without maps don't pay for it.
+ * Mapbox GL is loaded on first use, so pages without maps don't pay for it.
+ *
+ * Stored zoom levels are the usual web map ones (256 px tiles, as in Google
+ * and OSM links); Mapbox counts 512 px tiles, one level less for the same view.
  */
 const props = defineProps<{ item: MapItem; mode: 'read' | 'edit' | 'pick' }>()
 const emit = defineEmits<{ zoom: [zoom: number]; move: [lat: number, lng: number] }>()
@@ -21,10 +25,12 @@ const emit = defineEmits<{ zoom: [zoom: number]; move: [lat: number, lng: number
 const container = ref<HTMLElement | null>(null)
 const root = ref<HTMLElement | null>(null)
 const menu = usePopover(root)
-const failed = ref(false)
+const failed = ref<string | null>(null)
+const { theme } = useTheme()
 
-let map: Leaflet.Map | null = null
-let marker: Leaflet.Marker | null = null
+let map: MapboxMap | null = null
+let marker: Marker | null = null
+let labelElement: HTMLElement | null = null
 let resize: ResizeObserver | null = null
 let destroyed = false
 
@@ -46,64 +52,91 @@ const links = computed(() => {
   ]
 })
 
+const toMapbox = (zoom: number) => zoom - 1
+const fromMapbox = (zoom: number) => Math.round(zoom + 1)
+
 function showLabel() {
-  if (!marker) return
-  marker.unbindTooltip()
-  if (label.value) {
-    marker.bindTooltip(label.value, { permanent: true, direction: 'right', offset: [12, -16], className: 'map-view__label' })
-  }
+  if (!labelElement) return
+  labelElement.textContent = label.value
+  labelElement.hidden = !label.value
 }
 
 function recenter() {
-  map?.setView([props.item.lat, props.item.lng], props.item.zoom, { animate: false })
+  map?.jumpTo({ center: [props.item.lng, props.item.lat], zoom: toMapbox(props.item.zoom) })
 }
 
 onMounted(async () => {
-  let L: typeof Leaflet
+  if (!import.meta.env.VITE_MAPBOX_TOKEN) {
+    failed.value = 'Maps are not set up yet.'
+    return
+  }
+  let mapboxgl: typeof import('mapbox-gl').default
   try {
-    L = (await import('./leaflet')).default
+    mapboxgl = (await import('./mapbox')).default
   } catch {
-    failed.value = true
+    failed.value = 'The map could not be loaded.'
     return
   }
   if (destroyed || !container.value) return
   const pick = props.mode === 'pick'
-  map = L.map(container.value, {
-    center: [props.item.lat, props.item.lng],
-    zoom: props.item.zoom,
-    minZoom: MIN_ZOOM,
-    maxZoom: MAX_ZOOM,
-    zoomControl: pick,
-    // The pin stays in the middle: no panning, zooming only around the center.
-    dragging: false,
-    scrollWheelZoom: pick ? 'center' : false,
-    doubleClickZoom: pick ? 'center' : false,
-    touchZoom: pick ? 'center' : false,
-    boxZoom: false,
-    keyboard: pick,
+  try {
+    map = new mapboxgl.Map({
+      container: container.value,
+      style: mapStyle(theme.value),
+      center: [props.item.lng, props.item.lat],
+      zoom: toMapbox(props.item.zoom),
+      minZoom: toMapbox(MIN_ZOOM),
+      maxZoom: toMapbox(MAX_ZOOM),
+      projection: 'mercator',
+      interactive: pick,
+      // The pin stays in the middle: no panning or tilting, zooming only around the center.
+      dragPan: false,
+      dragRotate: false,
+      pitchWithRotate: false,
+      touchPitch: false,
+      boxZoom: false,
+      doubleClickZoom: false,
+      keyboard: false,
+      performanceMetricsCollection: false,
+    })
+  } catch {
+    // No WebGL, mostly.
+    failed.value = 'This browser can’t show the map.'
+    return
+  }
+  const instance = map
+  // A missing, wrong or URL-restricted token: say so instead of showing an empty map.
+  instance.on('error', (event) => {
+    const status = (event.error as { status?: number } | undefined)?.status
+    if (status === 401 || status === 403) failed.value = 'The map could not be loaded.'
   })
-  map.attributionControl.setPrefix(false)
-  L.tileLayer('/api/map/tiles/{z}/{x}/{y}.png', {
-    maxZoom: MAX_ZOOM,
-    attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
-  }).addTo(map)
-  marker = L.marker([props.item.lat, props.item.lng], {
-    icon: L.divIcon({ html: PIN_SVG, className: 'map-view__pin', iconSize: [32, 32], iconAnchor: [16, 31], tooltipAnchor: [0, 0] }),
-    interactive: false,
-    keyboard: false,
-  }).addTo(map)
+
+  const element = document.createElement('div')
+  element.className = 'map-view__pin'
+  element.innerHTML = PIN_SVG
+  labelElement = document.createElement('span')
+  labelElement.className = 'map-view__label'
+  element.appendChild(labelElement)
   showLabel()
+  marker = new mapboxgl.Marker({ element, anchor: 'bottom', offset: [0, 1] }).setLngLat([props.item.lng, props.item.lat]).addTo(instance)
 
   if (pick) {
-    map.on('zoomend', () => {
-      if (map && map.getZoom() !== props.item.zoom) emit('zoom', map.getZoom())
+    instance.scrollZoom.enable({ around: 'center' })
+    instance.touchZoomRotate.enable({ around: 'center' })
+    instance.touchZoomRotate.disableRotation()
+    instance.addControl(new mapboxgl.NavigationControl({ showCompass: false }), 'top-left')
+    instance.on('zoomend', () => {
+      const zoom = fromMapbox(instance.getZoom())
+      if (zoom !== props.item.zoom) emit('zoom', zoom)
+      // Whole zoom levels only, as stored.
+      else if (Math.abs(instance.getZoom() - toMapbox(zoom)) > 0.01) recenter()
     })
-    map.on('click', (event: Leaflet.LeafletMouseEvent) => emit('move', event.latlng.lat, event.latlng.lng))
+    instance.on('click', (event) => emit('move', event.lngLat.lat, event.lngLat.lng))
   }
 
-  // Leaflet has to be told when its box changes size (layouts, narrow screens).
+  // Mapbox only watches the window; layouts change the box too.
   resize = new ResizeObserver(() => {
-    map?.invalidateSize({ animate: false })
+    instance.resize()
     recenter()
   })
   resize.observe(container.value)
@@ -112,11 +145,12 @@ onMounted(async () => {
 watch(
   () => [props.item.lat, props.item.lng, props.item.zoom] as const,
   () => {
-    marker?.setLatLng([props.item.lat, props.item.lng])
+    marker?.setLngLat([props.item.lng, props.item.lat])
     recenter()
   },
 )
 watch(label, showLabel)
+watch(theme, (value) => map?.setStyle(mapStyle(value)))
 
 onBeforeUnmount(() => {
   destroyed = true
@@ -129,7 +163,7 @@ onBeforeUnmount(() => {
 <template>
   <div ref="root" class="map-view" :class="`map-view--${mode}`" :style="{ aspectRatio }">
     <div ref="container" class="map-view__map" role="img" :aria-label="ariaLabel" />
-    <p v-if="failed" class="map-view__failed">The map could not be loaded.</p>
+    <p v-if="failed" class="map-view__failed">{{ failed }}</p>
     <template v-if="mode === 'read'">
       <button
         type="button"
@@ -162,21 +196,15 @@ onBeforeUnmount(() => {
 .map-view {
   position: relative;
   width: 100%;
-  /* Leaflet's panes have z-indexes up to 1000: keep them inside, under toolbars and dialogs. */
+  /* Keep Mapbox's own z-indexes inside, under toolbars and dialogs. */
   isolation: isolate;
-  background: var(--color-surface-hover);
+  background: var(--color-bg);
 }
 
 .map-view__map {
   position: absolute;
   inset: 0;
   font: inherit;
-  background: var(--color-surface-hover);
-}
-
-.map-view--read .map-view__map,
-.map-view--edit .map-view__map {
-  cursor: default;
 }
 
 .map-view__failed {
@@ -185,15 +213,18 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 16px;
   font-size: 0.875rem;
+  text-align: center;
   color: var(--color-text-secondary);
+  background: var(--color-surface-hover);
 }
 
-/* Over the tiles and the pin, under Leaflet's controls (attribution stays clickable). */
+/* Over the map and the pin, under Mapbox's controls (attribution stays clickable). */
 .map-view__open {
   position: absolute;
   inset: 0;
-  z-index: 700;
+  z-index: 1;
   padding: 0;
   background: transparent;
   border: none;
@@ -208,7 +239,7 @@ onBeforeUnmount(() => {
 .map-view__menu {
   top: 8px;
   left: 8px;
-  z-index: 1100;
+  z-index: 3;
 }
 
 /* .wiki-content colors and underlines links; these are menu items. */
@@ -218,9 +249,11 @@ onBeforeUnmount(() => {
 }
 
 .map-view :deep(.map-view__pin) {
+  position: relative;
+  width: 32px;
+  height: 32px;
   color: var(--color-accent);
-  background: none;
-  border: none;
+  pointer-events: none;
 }
 
 .map-view :deep(.map-view__pin svg) {
@@ -237,51 +270,50 @@ onBeforeUnmount(() => {
 }
 
 .map-view :deep(.map-view__label) {
+  position: absolute;
+  top: 2px;
+  left: calc(100% + 2px);
   padding: 2px 8px;
-  font: inherit;
   font-size: 0.8125rem;
   font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
   color: var(--color-text-primary);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: 0;
   box-shadow: 0 1px 3px var(--color-shadow-strong);
 }
 
-.map-view :deep(.map-view__label::before) {
-  display: none;
-}
-
-.map-view :deep(.leaflet-control-attribution) {
+.map-view :deep(.mapboxgl-ctrl-attrib) {
   font-size: 0.6875rem;
   color: var(--color-text-secondary);
   background: var(--color-surface);
   opacity: 0.85;
 }
 
-.map-view :deep(.leaflet-control-attribution a) {
-  color: var(--color-accent);
+.map-view :deep(.mapboxgl-ctrl-attrib a) {
+  color: var(--color-text-secondary);
   text-decoration: none;
 }
 
-.map-view :deep(.leaflet-bar),
-.map-view :deep(.leaflet-bar a) {
+.map-view :deep(.mapboxgl-ctrl-group) {
   border-radius: 0;
-}
-
-.map-view :deep(.leaflet-bar a) {
-  color: var(--color-text-primary);
   background: var(--color-surface);
-  border-color: var(--color-border);
+  box-shadow: none;
+  border: 1px solid var(--color-border);
 }
 
-.map-view :deep(.leaflet-bar a:hover) {
+.map-view :deep(.mapboxgl-ctrl-group button + button) {
+  border-top-color: var(--color-border);
+}
+
+.map-view :deep(.mapboxgl-ctrl-group button:hover) {
   background: var(--color-surface-hover);
 }
 
-/* OSM only draws light maps: darken them for the dark themes, colors kept roughly true. */
-:root[data-theme='dark'] .map-view :deep(.leaflet-tile-pane),
-:root[data-theme='dark-blue'] .map-view :deep(.leaflet-tile-pane) {
-  filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.9) saturate(0.6);
+/* Mapbox draws its +/− dark; lighten them in the dark themes. */
+:root[data-theme='dark'] .map-view :deep(.mapboxgl-ctrl-icon),
+:root[data-theme='dark-blue'] .map-view :deep(.mapboxgl-ctrl-icon) {
+  filter: invert(1);
 }
 </style>

@@ -6,7 +6,7 @@ import java.time.Duration;
 
 import pro.teaz.wiki.WikiProperties;
 
-/** The HTTP client for OpenStreetMap and short links: identifies the app, never follows redirects on its own. */
+/** The HTTP client for Nominatim and short links: identifies the app, never follows redirects on its own. */
 final class MapHttp {
 
 	static final Duration TIMEOUT = Duration.ofSeconds(10);
@@ -23,7 +23,7 @@ final class MapHttp {
 				.build();
 	}
 
-	/** OSM's policies ask for a User-Agent that names the app and where to find it. */
+	/** OSM's policy asks for a User-Agent that names the app and where to find it. */
 	static String userAgent(WikiProperties properties) {
 		return "TeazWiki/1.0 (+" + properties.publicUrl() + ")";
 	}

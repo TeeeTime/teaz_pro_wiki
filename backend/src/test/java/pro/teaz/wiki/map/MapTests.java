@@ -3,17 +3,12 @@ package pro.teaz.wiki.map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicInteger;
-
-import com.sun.net.httpserver.HttpServer;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import org.springframework.web.server.ResponseStatusException;
 
 import pro.teaz.wiki.WikiProperties;
 import pro.teaz.wiki.node.ContentText;
@@ -21,52 +16,14 @@ import tools.jackson.databind.json.JsonMapper;
 
 class MapTests {
 
-	private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', 13, 10, 26, 10, 1, 2, 3};
 	private final JsonMapper json = JsonMapper.builder().build();
 
 	@TempDir
 	Path storage;
 
-	private WikiProperties properties(String tileUrl, String nominatimUrl) {
+	private WikiProperties properties(String nominatimUrl) {
 		return new WikiProperties(storage, "https://wiki.example", new WikiProperties.Keycloak("https://auth", "r", "c", null),
-				new WikiProperties.Maps(tileUrl, nominatimUrl));
-	}
-
-	@Test
-	void tileCoordinatesMustExistAtTheirZoom() {
-		assertThat(MapTiles.valid(0, 0, 0)).isTrue();
-		assertThat(MapTiles.valid(19, (1 << 19) - 1, 0)).isTrue();
-		assertThat(MapTiles.valid(1, 2, 0)).isFalse();
-		assertThat(MapTiles.valid(20, 0, 0)).isFalse();
-		assertThat(MapTiles.valid(3, -1, 0)).isFalse();
-	}
-
-	@Test
-	void tilesAreFetchedOnceThenServedFromDisk() throws Exception {
-		AtomicInteger requests = new AtomicInteger();
-		HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-		server.createContext("/", exchange -> {
-			requests.incrementAndGet();
-			boolean known = exchange.getRequestURI().getPath().equals("/2/1/3.png");
-			assertThat(exchange.getRequestHeaders().getFirst("User-Agent")).startsWith("TeazWiki/");
-			exchange.sendResponseHeaders(known ? 200 : 404, known ? PNG.length : -1);
-			if (known) exchange.getResponseBody().write(PNG);
-			exchange.close();
-		});
-		server.start();
-		try {
-			String base = "http://127.0.0.1:" + server.getAddress().getPort();
-			MapTiles tiles = new MapTiles(properties(base + "/{z}/{x}/{y}.png", base));
-			assertThat(tiles.get(2, 1, 3)).isEqualTo(PNG);
-			assertThat(tiles.get(2, 1, 3)).isEqualTo(PNG);
-			assertThat(requests).hasValue(1);
-			assertThat(storage.resolve("map-tiles/2/1/3.png")).exists();
-			// Upstream has none and there's nothing cached: 503, not a broken image.
-			assertThatThrownBy(() -> tiles.get(2, 0, 0)).isInstanceOf(ResponseStatusException.class)
-				.hasMessageContaining("503");
-		} finally {
-			server.stop(0);
-		}
+				new WikiProperties.Maps(nominatimUrl));
 	}
 
 	@Test
@@ -94,7 +51,7 @@ class MapTests {
 		assertThat(ShortLinks.isShortLink(URI.create("https://maps.app.goo.gl:8443/abc"))).isFalse();
 		assertThat(ShortLinks.isShortLink(URI.create("https://user@maps.app.goo.gl/abc"))).isFalse();
 		assertThat(ShortLinks.isShortLink(URI.create("https://localhost/abc"))).isFalse();
-		ShortLinks links = new ShortLinks(properties("http://t", "http://n"));
+		ShortLinks links = new ShortLinks(properties("http://n"));
 		assertThatThrownBy(() -> links.resolve("https://internal.example/x")).hasMessageContaining("400");
 	}
 

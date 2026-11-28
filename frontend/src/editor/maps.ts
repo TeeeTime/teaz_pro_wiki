@@ -8,8 +8,8 @@ import type { Align, SingleWidth } from './images'
  * Maps with a pin, in the same fixed layouts as images: one map (width and
  * alignment) or a map next to text (left or right). The view is fixed: the
  * pin in the middle at the editor's zoom level; readers open the place in a
- * maps app to look around. Tiles come through our backend from
- * OpenStreetMap (MapView.vue), so readers' browsers only talk to the wiki.
+ * maps app to look around. Mapbox GL draws them in the style of the
+ * current color scheme (MapView.vue, mapStyles.ts).
  */
 
 export const MAP_ASPECTS = ['16:9', '4:3', '1:1', '3:4'] as const

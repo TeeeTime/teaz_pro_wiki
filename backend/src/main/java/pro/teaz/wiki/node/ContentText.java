@@ -85,7 +85,7 @@ public class ContentText {
 		if (!INLINE.contains(type)) text.append('\n');
 	}
 
-	/** The browser builds map links and tile requests from these: numbers in range only. */
+	/** The browser builds maps and map links from these: numbers in range only. */
 	private static void checkMap(JsonNode map) {
 		JsonNode lat = map.path("lat");
 		JsonNode lng = map.path("lng");
