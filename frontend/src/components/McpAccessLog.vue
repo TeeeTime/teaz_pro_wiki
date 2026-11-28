@@ -75,6 +75,10 @@ function when(value: string): string {
 
 <style scoped>
 /* WikiSettingsView's panel styles are scoped and stop at this component's root. */
+.panel {
+  container-type: inline-size;
+}
+
 .panel__title {
   margin-bottom: 14px;
   font-size: 1rem;
@@ -141,7 +145,7 @@ function when(value: string): string {
   font-size: 0.8125rem;
 }
 
-@media (min-width: 560px) {
+@container (min-width: 560px) {
   .access__time {
     margin-left: 0;
   }

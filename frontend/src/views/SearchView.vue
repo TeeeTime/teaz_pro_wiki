@@ -64,6 +64,7 @@ watch(
 
 <style scoped>
 .results {
+  container-type: inline-size;
   max-width: 860px;
   padding: 32px 32px 64px;
 }
@@ -113,7 +114,7 @@ mark {
   background: var(--color-content-yellow-bg);
 }
 
-@media (max-width: 600px) {
+@container (max-width: 600px) {
   .results {
     padding: 24px 16px 48px;
   }

@@ -347,6 +347,7 @@ const ROLE_TEXT: Record<MemberRole, string> = {
 
 <style scoped>
 .settings {
+  container-type: inline-size;
   max-width: 820px;
   padding: 32px 40px 80px;
 }
@@ -539,7 +540,7 @@ const ROLE_TEXT: Record<MemberRole, string> = {
   margin-top: 10px;
 }
 
-@media (max-width: 700px) {
+@container (max-width: 700px) {
   .settings {
     padding: 24px 16px 64px;
   }

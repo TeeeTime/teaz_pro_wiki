@@ -161,6 +161,7 @@ function formatTime(value: string): string {
 
 <style scoped>
 .comments {
+  container-type: inline-size;
   margin-top: 56px;
   padding-top: 24px;
   border-top: 1px solid var(--color-border);
@@ -299,7 +300,7 @@ function formatTime(value: string): string {
   color: var(--color-text-secondary);
 }
 
-@media (max-width: 480px) {
+@container (max-width: 480px) {
   .comment--reply {
     margin-left: 16px;
   }

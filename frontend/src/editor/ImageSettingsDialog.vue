@@ -135,6 +135,7 @@ onBeforeUnmount(() => cropper?.destroy())
 
 <style scoped>
 .settings {
+  container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 240px;
   gap: 20px;
@@ -178,7 +179,7 @@ onBeforeUnmount(() => cropper?.destroy())
   background-color: var(--color-accent);
 }
 
-@media (max-width: 640px) {
+@container (max-width: 640px) {
   .settings {
     grid-template-columns: minmax(0, 1fr);
   }

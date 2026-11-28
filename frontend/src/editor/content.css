@@ -4,6 +4,7 @@
  */
 
 .wiki-content {
+  container-type: inline-size;
   color: var(--color-text-primary);
   line-height: 1.65;
   overflow-wrap: break-word;
@@ -370,7 +371,7 @@ mark[data-highlight] {
 }
 
 /* Stack on narrow screens: images full width, text below. */
-@media (max-width: 600px) {
+@container (max-width: 600px) {
   .image-block--three .image-block__row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

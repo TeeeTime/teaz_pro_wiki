@@ -282,6 +282,7 @@ function formatDate(value: string): string {
 
 <style scoped>
 .page {
+  container-type: inline-size;
   max-width: 980px;
   padding: 28px 40px 80px;
 }
@@ -449,7 +450,7 @@ function formatDate(value: string): string {
   color: var(--color-text-secondary);
 }
 
-@media (max-width: 700px) {
+@container (max-width: 700px) {
   .page {
     padding: 20px 16px 64px;
   }
