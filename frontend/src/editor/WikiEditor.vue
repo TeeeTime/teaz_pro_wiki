@@ -3,15 +3,19 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 import { NodeSelection } from '@tiptap/pm/state'
 import { Icon } from '@teeetime/teaz-pro-ui'
+// Not (yet) in teaz-pro-ui's icon set.
+import { MapPin } from '@lucide/vue'
 import { uploadImage } from '@/files'
 import { notifyError } from '@/feedback'
 import { usePopover } from '@/popover'
 import { COLOR_LABELS, CONTENT_COLORS, type ContentColor } from './colors'
 import { createExtensions, parseContent, type MathKind } from './extensions'
 import { newImage, type ImageItem, type InsertLayout } from './images'
+import type { MapInsertLayout, MapItem } from './maps'
 import MathDialog from './MathDialog.vue'
 import LinkDialog from './LinkDialog.vue'
 import ImageInsertDialog from './ImageInsertDialog.vue'
+import MapDialog from './MapDialog.vue'
 
 /*
  * The page editor: Tiptap with the toolbar on top. Only opened with the Edit
@@ -24,6 +28,7 @@ const emit = defineEmits<{ change: [] }>()
 const mathDialog = ref<{ kind: MathKind; latex: string; pos: number | null } | null>(null)
 const linkDialog = ref<{ href: string; needsText: boolean } | null>(null)
 const imageDialog = ref(false)
+const mapDialog = ref(false)
 
 const editor = useEditor({
   content: parseContent(props.content),
@@ -182,6 +187,17 @@ async function insertImages(layout: InsertLayout, files: File[]) {
   } catch (error) {
     notifyError(error)
   }
+}
+
+// Maps --------------------------------------------------------------------------
+function insertMap(map: MapItem, layout: MapInsertLayout) {
+  mapDialog.value = false
+  // As with images: don't replace a selected block, insert after it.
+  const { selection } = e.value.state
+  const c = selection instanceof NodeSelection ? chain().setTextSelection(selection.to) : chain()
+  // Square and upright maps at full width would fill the screen.
+  if (layout === 'single') c.insertMapBlock({ map, width: map.aspect === '16:9' || map.aspect === '4:3' ? 100 : 50 }).run()
+  else c.insertMapText({ side: layout === 'map-left' ? 'left' : 'right', map }).run()
 }
 
 function insertFiles(files: File[]): boolean {
@@ -346,6 +362,9 @@ function insertFiles(files: File[]): boolean {
         <button type="button" class="tb" title="Images" aria-label="Insert images" :disabled="uploading" @click="imageDialog = true">
           <Icon name="image" />
         </button>
+        <button type="button" class="tb" title="Location" aria-label="Insert location" @click="mapDialog = true">
+          <MapPin class="icon" aria-hidden="true" />
+        </button>
         <button type="button" class="tb" title="Formula (LaTeX)" aria-label="Insert formula" @click="openMath">
           <Icon name="sigma" />
         </button>
@@ -401,6 +420,7 @@ function insertFiles(files: File[]): boolean {
       @close="linkDialog = null"
     />
     <ImageInsertDialog v-if="imageDialog" @insert="insertImages" @close="imageDialog = false" />
+    <MapDialog v-if="mapDialog" @save="insertMap" @close="mapDialog = false" />
   </div>
 </template>
 

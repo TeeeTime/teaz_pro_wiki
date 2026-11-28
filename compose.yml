@@ -53,7 +53,8 @@ services:
       - pro.teaz.pulse.app=Wiki
 
 volumes:
-  # Uploaded images (pages, logos). Everything else lives in the database.
+  # Uploaded images (pages, logos) and the map tile cache (map-tiles/).
+  # Everything else lives in the database.
   files:
 
 networks:

@@ -8,6 +8,7 @@ import { Placeholder } from '@tiptap/extensions'
 import { Highlight, TextColor } from './colors'
 import { ResizableTableRow } from './tableRowHeight'
 import { ImageBlock, ImageText } from './images'
+import { MapBlock, MapText } from './maps'
 
 /*
  * The one list of extensions for editing and for reading, so a page looks
@@ -55,6 +56,8 @@ export function createExtensions(options: ExtensionOptions): AnyExtension[] {
     }),
     ImageBlock.configure({ wikiId: options.wikiId }),
     ImageText.configure({ wikiId: options.wikiId }),
+    MapBlock,
+    MapText,
     ...(options.editable ? [Placeholder.configure({ placeholder: 'Write something…' })] : []),
   ]
 }

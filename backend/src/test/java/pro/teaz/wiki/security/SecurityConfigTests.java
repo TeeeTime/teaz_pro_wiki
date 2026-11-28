@@ -27,6 +27,14 @@ class SecurityConfigTests {
 			.andExpect(status().isUnauthorized());
 		mvc.perform(get("/api/my/wikis")).andExpect(status().isUnauthorized());
 		mvc.perform(get("/api/users/search?q=a")).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/map/search?q=Berlin")).andExpect(status().isUnauthorized());
+		mvc.perform(get("/api/map/resolve?url=https://maps.app.goo.gl/x")).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void mapTilesArePublic() throws Exception {
+		// Not a tile at zoom 1: 404 from MapTiles (no download attempted), not 401 from security.
+		mvc.perform(get("/api/map/tiles/1/5/5.png")).andExpect(status().isNotFound());
 	}
 
 	@Test
