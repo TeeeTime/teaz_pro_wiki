@@ -77,7 +77,7 @@ public class SecurityConfig {
 		http
 			.authorizeHttpRequests(auth -> auth
 				.requestMatchers(HttpMethod.GET, "/api/wikis/*", "/api/wikis/*/**", "/api/files/*",
-						"/api/preview/**", "/.well-known/oauth-protected-resource").permitAll()
+						"/api/preview/**", "/api/map/tiles/**", "/.well-known/oauth-protected-resource").permitAll()
 				.anyRequest().authenticated())
 			.oauth2ResourceServer(oauth2 -> oauth2.jwt(Customizer.withDefaults()))
 			.addFilterAfter(userSync, BearerTokenAuthenticationFilter.class)

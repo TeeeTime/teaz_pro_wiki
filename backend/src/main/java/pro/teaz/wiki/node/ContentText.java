@@ -72,8 +72,28 @@ public class ContentText {
 			String caption = image.path("caption").asString("");
 			if (!caption.isBlank()) text.append(caption).append('\n');
 		}
+		// So are a map's pin label and caption (mapBlock, mapText).
+		JsonNode map = node.path("attrs").path("map");
+		if (map.isObject()) {
+			checkMap(map);
+			for (String field : new String[] {"label", "caption"}) {
+				String value = map.path(field).asString("");
+				if (!value.isBlank()) text.append(value).append('\n');
+			}
+		}
 		for (JsonNode child : node.path("content")) walk(child, text);
 		if (!INLINE.contains(type)) text.append('\n');
+	}
+
+	/** The browser builds map links and tile requests from these: numbers in range only. */
+	private static void checkMap(JsonNode map) {
+		JsonNode lat = map.path("lat");
+		JsonNode lng = map.path("lng");
+		JsonNode zoom = map.path("zoom");
+		if (!lat.isNumber() || !lng.isNumber() || !zoom.isNumber() || Math.abs(lat.asDouble()) > 90
+				|| Math.abs(lng.asDouble()) > 180 || zoom.asDouble() < 0 || zoom.asDouble() > 19) {
+			throw badRequest("A map on the page has no valid location.");
+		}
 	}
 
 	private static ResponseStatusException badRequest(String detail) {

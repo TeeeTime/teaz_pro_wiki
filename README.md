@@ -41,6 +41,27 @@ wiki.teaz.pro/{wiki id}/{category}/{sub-category or page}/{sub-category or page}
 - App pages of a wiki use the segment `-`, which is never a slug:
   `/{id}/-/settings`, `/{id}/-/search?q=`, `/{id}/-/new?parent=`.
 
+## Maps
+
+Map data is OpenStreetMap's, under its usage policies. Browsers only ever
+talk to the wiki (`pro.teaz.wiki.map`), so no third party sees who reads
+which page:
+
+- **Tiles** `GET /api/map/tiles/{z}/{x}/{y}.png`, public: fetched from
+  `tile.openstreetmap.org` with our User-Agent, at most two at a time, and
+  cached in the `files` volume (`map-tiles/`) for 30 days; tiles nobody
+  viewed for 90 days are deleted nightly. Dark themes darken them with a CSS
+  filter. If OSM can't be reached, cached tiles are still served.
+- **Addresses** `GET /api/map/search?q=`, signed-in users only: OSM's
+  Nominatim, at most one request a second for the whole app (requests
+  queue), recent answers kept in memory.
+- **Short links** `GET /api/map/resolve?url=`, signed-in users only: follows
+  redirects of `maps.app.goo.gl`, `goo.gl`, `g.co`, `apple.co` and
+  `maps.apple` only, and returns the first link elsewhere without requesting it.
+
+Both URLs can be changed (`wiki.maps.tile-url`, `wiki.maps.nominatim-url`),
+e.g. for a commercial tile provider if traffic outgrows OSM's free servers.
+
 ## Permissions
 
 | | Guest | Signed in | Viewer | Editor | Owner |
@@ -75,6 +96,13 @@ accident. One extension list for both (`extensions.ts`).
   (original, 16:9, 4:3, 1:1, 3:4), crop, caption, description. Crops never
   change the file; they are stored as fractions and applied when shown.
   Paste or drop image files into the editor works too.
+- **Locations** (`maps.ts`): a map with a pin, from a Google Maps, Apple
+  Maps or OpenStreetMap link (short links like `maps.app.goo.gl` too), an
+  address or coordinates (`locations.ts` reads them). Layouts like images:
+  one map (25–100 % wide, left/center/right) or map left/right of text (1/3
+  or 1/2). Per map: zoom, label at the pin, caption, shape (16:9, 4:3, 1:1,
+  3:4). Readers see a fixed view (the pin in the middle); a click offers the
+  place in Google Maps, Apple Maps or OpenStreetMap.
 - **LaTeX** formulas (KaTeX), in the text or on their own line.
 - Undo/redo, dividers.
 
