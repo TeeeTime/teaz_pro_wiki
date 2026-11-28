@@ -43,24 +43,32 @@ wiki.teaz.pro/{wiki id}/{category}/{sub-category or page}/{sub-category or page}
 
 ## Maps
 
-Map data is OpenStreetMap's, under its usage policies. Browsers only ever
-talk to the wiki (`pro.teaz.wiki.map`), so no third party sees who reads
-which page:
+Maps are drawn by **Mapbox GL** in the browser (vector data: Mapbox Streets,
+from OpenStreetMap). The three styles, one per color scheme, are our own and
+live in `frontend/src/editor/mapStyles.ts`: colors from the themes' tokens,
+no points of interest, quiet roads. Mapbox GL (~530 kB gzipped) is only
+loaded by pages that have a map.
 
-- **Tiles** `GET /api/map/tiles/{z}/{x}/{y}.png`, public: fetched from
-  `tile.openstreetmap.org` with our User-Agent, at most two at a time, and
-  cached in the `files` volume (`map-tiles/`) for 30 days; tiles nobody
-  viewed for 90 days are deleted nightly. Dark themes darken them with a CSS
-  filter. If OSM can't be reached, cached tiles are still served.
-- **Addresses** `GET /api/map/search?q=`, signed-in users only: OSM's
-  Nominatim, at most one request a second for the whole app (requests
-  queue), recent answers kept in memory.
-- **Short links** `GET /api/map/resolve?url=`, signed-in users only: follows
-  redirects of `maps.app.goo.gl`, `goo.gl`, `g.co`, `apple.co` and
-  `maps.apple` only, and returns the first link elsewhere without requesting it.
+- **Token**: a *public* Mapbox token (`pk.…`) as `VITE_MAPBOX_TOKEN` in the
+  root `.env` (see Deployment); compose.yml passes it to the frontend build.
+  Local dev: `frontend/.env.local`. It ends up in
+  the browser, so in the Mapbox account restrict it to the URL
+  `https://wiki.teaz.pro` (and `http://localhost:5173` for a dev token).
+  Without a token, maps say they're not set up.
+- **Cost**: Mapbox counts *map loads*; 50,000 a month are free. Every map
+  on a page that is viewed is one load (the editor's preview too).
+- **Privacy**: readers' browsers load the maps from Mapbox, which so sees
+  their IP address and which places are viewed. Mapbox GL's performance
+  telemetry is switched off (`performanceMetricsCollection: false`).
 
-Both URLs can be changed (`wiki.maps.tile-url`, `wiki.maps.nominatim-url`),
-e.g. for a commercial tile provider if traffic outgrows OSM's free servers.
+Finding places stays in our backend (`pro.teaz.wiki.map`), for signed-in users:
+
+- **Addresses** `GET /api/map/search?q=`: OSM's Nominatim
+  (`wiki.maps.nominatim-url`), at most one request a second for the whole
+  app (requests queue), recent answers kept in memory.
+- **Short links** `GET /api/map/resolve?url=`: follows redirects of
+  `maps.app.goo.gl`, `goo.gl`, `g.co`, `apple.co` and `maps.apple` only, and
+  returns the first link elsewhere without requesting it.
 
 ## Permissions
 
@@ -102,7 +110,8 @@ accident. One extension list for both (`extensions.ts`).
   one map (25–100 % wide, left/center/right) or map left/right of text (1/3
   or 1/2). Per map: zoom, label at the pin, caption, shape (16:9, 4:3, 1:1,
   3:4). Readers see a fixed view (the pin in the middle); a click offers the
-  place in Google Maps, Apple Maps or OpenStreetMap.
+  place in Google Maps, Apple Maps or OpenStreetMap. One map style per color
+  scheme (`mapStyles.ts`), switching with the theme.
 - **LaTeX** formulas (KaTeX), in the text or on their own line.
 - Undo/redo, dividers.
 
@@ -239,6 +248,8 @@ SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/wiki
 SPRING_DATASOURCE_USERNAME=wiki
 SPRING_DATASOURCE_PASSWORD=<the password given to the wiki role>
 WIKI_KEYCLOAK_ADMIN_CLIENT_SECRET=<secret of the wiki-admin client>
+# Public token for maps (see "Maps"); built into the frontend.
+VITE_MAPBOX_TOKEN=pk.<token restricted to https://wiki.teaz.pro>
 ```
 
 Then, as for every app:

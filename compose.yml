@@ -4,7 +4,11 @@
 # external "db" network, and the variables below in .env (see README).
 services:
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      # Built into the JavaScript (Vite), so it has to be there at build time.
+      args:
+        VITE_MAPBOX_TOKEN: ${VITE_MAPBOX_TOKEN:-}
     restart: unless-stopped
     mem_limit: ${FRONTEND_MEM_LIMIT:-64m}
     depends_on: [backend]
@@ -53,8 +57,7 @@ services:
       - pro.teaz.pulse.app=Wiki
 
 volumes:
-  # Uploaded images (pages, logos) and the map tile cache (map-tiles/).
-  # Everything else lives in the database.
+  # Uploaded images (pages, logos). Everything else lives in the database.
   files:
 
 networks:
