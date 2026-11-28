@@ -4,7 +4,7 @@ import { Icon } from '@teeetime/teaz-pro-ui'
 import { errorMessage } from '@/api'
 import Modal from '@/components/Modal.vue'
 import MapView from './MapView.vue'
-import { linkProvider, parseInput, parseLink, round, type Parsed, type Place } from './locations'
+import { googleSearchUrl, linkProvider, parseInput, parseLink, round, type Parsed, type Place } from './locations'
 import { resolveShortLink, searchPlaces, type PlaceResult } from './maps-api'
 import { MAP_ASPECTS, MAP_LOOKS, MAX_ZOOM, MIN_ZOOM, type MapAspect, type MapInsertLayout, type MapItem, type MapLook } from './maps'
 
@@ -32,7 +32,7 @@ const results = ref<PlaceResult[]>([])
 const item = ref<MapItem | null>(props.item ? { ...props.item } : null)
 const layout = ref<MapInsertLayout>('single')
 const inserting = computed(() => !props.item)
-const PROVIDER_NAMES = { google: 'Google Maps', apple: 'Apple Maps', osm: 'OpenStreetMap' } as const
+const PROVIDER_NAMES = { google: 'Google Maps', apple: 'Apple Maps' } as const
 const linkedApp = computed(() => {
   const provider = linkProvider(item.value?.link)
   return provider ? PROVIDER_NAMES[provider] : null
@@ -55,7 +55,7 @@ function choose(place: Place) {
 }
 
 function chooseResult(result: PlaceResult) {
-  choose({ lat: result.lat, lng: result.lng, name: result.name, zoom: result.zoom })
+  choose({ lat: result.lat, lng: result.lng, name: result.name, zoom: result.zoom, link: googleSearchUrl(result.name, result.description) })
 }
 
 async function find() {
@@ -203,7 +203,7 @@ function save() {
           </div>
         </div>
         <p class="hint settings__coords">{{ item.lat }}, {{ item.lng }}</p>
-        <p v-if="linkedApp" class="hint">{{ linkedApp }} opens the linked place. Moving the pin opens the pin’s spot instead.</p>
+        <p v-if="linkedApp" class="hint">{{ linkedApp }} opens the place itself. Moving the pin opens the pin’s spot instead.</p>
       </div>
     </div>
 

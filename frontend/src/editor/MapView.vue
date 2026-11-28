@@ -3,14 +3,14 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Map as MapboxMap, Marker } from 'mapbox-gl'
 import { Icon, useTheme } from '@teeetime/teaz-pro-ui'
 import { usePopover } from '@/popover'
-import { appleMapsUrl, googleMapsUrl, linkProvider, osmUrl } from './locations'
+import { appleMapsUrl, googleMapsUrl, linkProvider } from './locations'
 import { MAX_ZOOM, MIN_ZOOM, type MapItem } from './maps'
 import { mapStyle } from './mapStyles'
 
 /*
  * One map, drawn by Mapbox GL, stylized in the current color scheme or as
  * satellite imagery (mapStyles.ts), with the pin in the middle at the stored zoom.
- * - read: fixed; a click offers the place in Google Maps, Apple Maps or OSM.
+ * - read: fixed; a click offers the place in Google Maps or Apple Maps.
  * - edit: fixed, no menu (the editor puts its own buttons over it).
  * - pick: the map dialog; zoom with the buttons or the wheel (always around
  *   the pin), a click moves the pin there.
@@ -45,13 +45,12 @@ const ariaLabel = computed(() => `Map: ${label.value || `${props.item.lat}, ${pr
 const aspectRatio = computed(() => props.item.aspect.replace(':', ' / '))
 
 const links = computed(() => {
-  const { lat, lng, zoom, link } = props.item
+  const { lat, lng, link } = props.item
   // The link the place came from opens the place itself in its own app.
   const provider = linkProvider(link)
   return [
     { label: 'Google Maps', href: provider === 'google' ? link! : googleMapsUrl(lat, lng) },
     { label: 'Apple Maps', href: provider === 'apple' ? link! : appleMapsUrl(lat, lng, label.value) },
-    { label: 'OpenStreetMap', href: provider === 'osm' ? link! : osmUrl(lat, lng, zoom) },
   ]
 })
 

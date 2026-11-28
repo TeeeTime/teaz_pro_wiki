@@ -30,7 +30,8 @@ export function isShortLinkHost(host: string): boolean {
   return SHORT_LINK_HOSTS.includes(host.toLowerCase())
 }
 
-export type MapProvider = 'google' | 'apple' | 'osm'
+/** Apps readers can open a place in. OSM links are read as input, but not offered to readers. */
+export type MapProvider = 'google' | 'apple'
 
 /*
  * Which app a stored link opens, or null for anything else (only https links
@@ -48,7 +49,6 @@ export function linkProvider(link: string | undefined): MapProvider | null {
   const host = url.hostname.toLowerCase()
   if (/^((www|maps)\.)?google\.[a-z]{2,3}(\.[a-z]{2})?$/.test(host) || ['maps.app.goo.gl', 'goo.gl', 'g.co'].includes(host)) return 'google'
   if (['maps.apple.com', 'beta.maps.apple.com', 'maps.apple', 'apple.co'].includes(host)) return 'apple'
-  if (['openstreetmap.org', 'www.openstreetmap.org', 'osm.org'].includes(host)) return 'osm'
   return null
 }
 
@@ -260,8 +260,14 @@ export function appleMapsUrl(lat: number, lng: number, label?: string): string {
   return `https://maps.apple.com/?ll=${lat},${lng}${q}`
 }
 
-export function osmUrl(lat: number, lng: number, zoom: number): string {
-  return `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=${zoom}/${lat}/${lng}`
+/**
+ * A Google Maps search for a place found by name (address search): name and
+ * address lead Google to the place itself (POI), where coordinates alone only
+ * give a pin. A search, not a fixed reference, so it can rarely find another place.
+ */
+export function googleSearchUrl(name: string, address: string): string {
+  const query = !name || address.startsWith(name) ? address || name : `${name}, ${address}`
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
 }
 
 /** Six decimals are about 10 cm, plenty for a pin. */

@@ -113,11 +113,13 @@ accident. One extension list for both (`extensions.ts`).
   one map (25–100 % wide, left/center/right) or map left/right of text (1/3
   or 1/2). Per map: zoom, label at the pin, caption, shape (16:9, 4:3, 1:1,
   3:4), stylized or satellite. Readers see a fixed view (the pin in the
-  middle); a click offers the place in Google Maps, Apple Maps or
-  OpenStreetMap. A map made from a link keeps it (`link`, https to those
-  apps' hosts only, checked in `ContentText`), and that app opens the link,
-  so it shows the place itself (POI), not just a pin at the coordinates. Stylized maps have one style per color scheme
-  (`mapStyles.ts`), switching with the theme.
+  middle); a click offers the place in Google Maps or Apple Maps. A map
+  made from a Google or Apple Maps link keeps it, and a place found by
+  address search keeps a Google search for its name and address (`link`,
+  https to those apps' hosts only, checked in `ContentText`): the app then
+  shows the place itself (POI), not just a pin at the coordinates. Stylized
+  maps have one style per color scheme (`mapStyles.ts`), switching with the
+  theme.
 - **LaTeX** formulas (KaTeX), in the text or on their own line.
 - Undo/redo, dividers.
 

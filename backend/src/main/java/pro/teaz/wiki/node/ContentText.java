@@ -32,10 +32,10 @@ public class ContentText {
 	/** A map's look (frontend maps.ts MAP_LOOKS); missing means stylized. */
 	private static final Set<String> MAP_LOOKS = Set.of("stylized", "satellite");
 
-	/** Hosts a map's source link may point to (frontend locations.ts linkProvider). */
+	/** Hosts a map's link may point to: Google Maps, Apple Maps (frontend locations.ts linkProvider). */
 	private static final Pattern MAP_LINK_HOST = Pattern.compile(
 			"((www|maps)\\.)?google\\.[a-z]{2,3}(\\.[a-z]{2})?|maps\\.app\\.goo\\.gl|goo\\.gl|g\\.co"
-					+ "|(beta\\.)?maps\\.apple\\.com|maps\\.apple|apple\\.co|(www\\.)?openstreetmap\\.org|osm\\.org");
+					+ "|(beta\\.)?maps\\.apple\\.com|maps\\.apple|apple\\.co");
 
 	private final JsonMapper json;
 
