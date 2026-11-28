@@ -67,5 +67,9 @@ class MapTests {
 		assertThatThrownBy(() -> content.check(bad)).hasMessageContaining("valid location");
 		String far = page.replace("52.5", "152.5");
 		assertThatThrownBy(() -> content.check(far)).hasMessageContaining("valid location");
+		String satellite = page.replace("\"aspect\":\"16:9\"", "\"aspect\":\"16:9\",\"look\":\"satellite\"");
+		assertThat(content.check(satellite)).contains("Our office");
+		String unknown = page.replace("\"aspect\":\"16:9\"", "\"aspect\":\"16:9\",\"look\":\"terrain\"");
+		assertThatThrownBy(() -> content.check(unknown)).hasMessageContaining("unknown look");
 	}
 }

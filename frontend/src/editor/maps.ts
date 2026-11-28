@@ -8,12 +8,16 @@ import type { Align, SingleWidth } from './images'
  * Maps with a pin, in the same fixed layouts as images: one map (width and
  * alignment) or a map next to text (left or right). The view is fixed: the
  * pin in the middle at the editor's zoom level; readers open the place in a
- * maps app to look around. Mapbox GL draws them in the style of the
- * current color scheme (MapView.vue, mapStyles.ts).
+ * maps app to look around. Mapbox GL draws them, stylized in the colors of
+ * the current color scheme or as satellite imagery (MapView.vue, mapStyles.ts).
  */
 
 export const MAP_ASPECTS = ['16:9', '4:3', '1:1', '3:4'] as const
 export type MapAspect = (typeof MAP_ASPECTS)[number]
+
+/** Drawn maps in the colors of the scheme, or satellite imagery. */
+export const MAP_LOOKS = ['stylized', 'satellite'] as const
+export type MapLook = (typeof MAP_LOOKS)[number]
 
 export const MIN_ZOOM = 2
 export const MAX_ZOOM = 19
@@ -26,6 +30,8 @@ export interface MapItem {
   label: string
   caption: string
   aspect: MapAspect
+  /** Missing in maps from before there was a choice: stylized. */
+  look?: MapLook
 }
 
 export interface MapBlockAttrs {

@@ -6,11 +6,11 @@ import Modal from '@/components/Modal.vue'
 import MapView from './MapView.vue'
 import { parseInput, parseLink, round, type Parsed, type Place } from './locations'
 import { resolveShortLink, searchPlaces, type PlaceResult } from './maps-api'
-import { MAP_ASPECTS, MAX_ZOOM, MIN_ZOOM, type MapAspect, type MapInsertLayout, type MapItem } from './maps'
+import { MAP_ASPECTS, MAP_LOOKS, MAX_ZOOM, MIN_ZOOM, type MapAspect, type MapInsertLayout, type MapItem, type MapLook } from './maps'
 
 /*
- * Find a place (link, address or coordinates), then set zoom, label and
- * shape on a preview. Inserting also asks for the layout; editing a map on
+ * Find a place (link, address or coordinates), then set zoom, label, look
+ * and shape on a preview. Inserting also asks for the layout; editing a map on
  * the page (with `item`) keeps its layout, which the block's own tools change.
  */
 const props = defineProps<{ item?: MapItem }>()
@@ -22,6 +22,7 @@ const LAYOUTS: { value: MapInsertLayout; icon: string; label: string }[] = [
   { value: 'map-right', icon: 'panel-right', label: 'Text left, map right' },
 ]
 const ASPECT_LABELS: Record<MapAspect, string> = { '16:9': '16:9', '4:3': '4:3', '1:1': 'Square', '3:4': '3:4' }
+const LOOK_LABELS: Record<MapLook, string> = { stylized: 'Stylized', satellite: 'Satellite' }
 const DEFAULT_ZOOM = 16
 
 const query = ref('')
@@ -42,6 +43,7 @@ function choose(place: Place) {
     label: place.name ?? previous?.label ?? '',
     caption: previous?.caption ?? '',
     aspect: previous?.aspect ?? '16:9',
+    look: previous?.look ?? 'stylized',
   }
   results.value = []
 }
@@ -124,6 +126,24 @@ function save() {
         <div>
           <label class="label" for="map-label">Label at the pin</label>
           <input id="map-label" class="field" :value="item.label" maxlength="120" placeholder="None" @input="update({ label: ($event.target as HTMLInputElement).value })" />
+        </div>
+        <div>
+          <span class="label">Map</span>
+          <div class="settings__buttons" role="radiogroup" aria-label="Map">
+            <button
+              v-for="value in MAP_LOOKS"
+              :key="value"
+              type="button"
+              class="btn btn--small"
+              :class="{ 'btn--primary': (item.look ?? 'stylized') === value }"
+              role="radio"
+              :aria-checked="(item.look ?? 'stylized') === value"
+              :title="value === 'stylized' ? 'Drawn in the colors of the color scheme' : 'Satellite imagery, the same in every color scheme'"
+              @click="update({ look: value })"
+            >
+              {{ LOOK_LABELS[value] }}
+            </button>
+          </div>
         </div>
         <div>
           <span class="label">Shape</span>

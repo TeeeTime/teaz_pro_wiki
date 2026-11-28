@@ -8,8 +8,8 @@ import { MAX_ZOOM, MIN_ZOOM, type MapItem } from './maps'
 import { mapStyle } from './mapStyles'
 
 /*
- * One map, drawn by Mapbox GL in the style of the current color scheme
- * (mapStyles.ts), with the pin in the middle at the stored zoom.
+ * One map, drawn by Mapbox GL, stylized in the current color scheme or as
+ * satellite imagery (mapStyles.ts), with the pin in the middle at the stored zoom.
  * - read: fixed; a click offers the place in Google Maps, Apple Maps or OSM.
  * - edit: fixed, no menu (the editor puts its own buttons over it).
  * - pick: the map dialog; zoom with the buttons or the wheel (always around
@@ -40,6 +40,7 @@ const PIN_SVG =
   '<circle cx="12" cy="10" r="3"/></svg>'
 
 const label = computed(() => props.item.label.trim())
+const look = computed(() => props.item.look ?? 'stylized')
 const ariaLabel = computed(() => `Map: ${label.value || `${props.item.lat}, ${props.item.lng}`}`)
 const aspectRatio = computed(() => props.item.aspect.replace(':', ' / '))
 
@@ -82,7 +83,7 @@ onMounted(async () => {
   try {
     map = new mapboxgl.Map({
       container: container.value,
-      style: mapStyle(theme.value),
+      style: mapStyle(look.value, theme.value),
       center: [props.item.lng, props.item.lat],
       zoom: toMapbox(props.item.zoom),
       minZoom: toMapbox(MIN_ZOOM),
@@ -150,7 +151,7 @@ watch(
   },
 )
 watch(label, showLabel)
-watch(theme, (value) => map?.setStyle(mapStyle(value)))
+watch([look, theme], ([lookValue, themeValue]) => map?.setStyle(mapStyle(lookValue, themeValue)))
 
 onBeforeUnmount(() => {
   destroyed = true
@@ -205,6 +206,16 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0;
   font: inherit;
+}
+
+/* A frame over the map's edge, so it stands apart from the page. */
+.map-view::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: 1px solid var(--color-border);
+  pointer-events: none;
 }
 
 .map-view__failed {

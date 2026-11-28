@@ -27,6 +27,9 @@ public class ContentText {
 	/** Inline nodes: no line break after them. */
 	private static final Set<String> INLINE = Set.of("text", "inlineMath", "hardBreak");
 
+	/** A map's look (frontend maps.ts MAP_LOOKS); missing means stylized. */
+	private static final Set<String> MAP_LOOKS = Set.of("stylized", "satellite");
+
 	private final JsonMapper json;
 
 	public ContentText(JsonMapper json) {
@@ -85,7 +88,7 @@ public class ContentText {
 		if (!INLINE.contains(type)) text.append('\n');
 	}
 
-	/** The browser builds maps and map links from these: numbers in range only. */
+	/** The browser builds maps and map links from these: numbers in range, known looks only. */
 	private static void checkMap(JsonNode map) {
 		JsonNode lat = map.path("lat");
 		JsonNode lng = map.path("lng");
@@ -93,6 +96,10 @@ public class ContentText {
 		if (!lat.isNumber() || !lng.isNumber() || !zoom.isNumber() || Math.abs(lat.asDouble()) > 90
 				|| Math.abs(lng.asDouble()) > 180 || zoom.asDouble() < 0 || zoom.asDouble() > 19) {
 			throw badRequest("A map on the page has no valid location.");
+		}
+		JsonNode look = map.path("look");
+		if (!look.isMissingNode() && !look.isNull() && !MAP_LOOKS.contains(look.asString(""))) {
+			throw badRequest("A map on the page has an unknown look.");
 		}
 	}
 

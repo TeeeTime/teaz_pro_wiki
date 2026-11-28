@@ -80,7 +80,7 @@ function setMap(map: MapItem) {
           <div class="image-block__frame">
             <MapView :item="attrs.map" :mode="editable ? 'edit' : 'read'" />
             <div v-if="editable" class="image-block__overlay">
-              <button type="button" class="image-tools__btn" title="Place, zoom, label, shape" aria-label="Edit map" @click="editing = true">
+              <button type="button" class="image-tools__btn" title="Place, zoom, label, map, shape" aria-label="Edit map" @click="editing = true">
                 <Icon name="pencil" />
               </button>
             </div>

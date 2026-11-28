@@ -44,10 +44,13 @@ wiki.teaz.pro/{wiki id}/{category}/{sub-category or page}/{sub-category or page}
 ## Maps
 
 Maps are drawn by **Mapbox GL** in the browser (vector data: Mapbox Streets,
-from OpenStreetMap). The three styles, one per color scheme, are our own and
-live in `frontend/src/editor/mapStyles.ts`: colors from the themes' tokens,
-no points of interest, quiet roads. Mapbox GL (~530 kB gzipped) is only
-loaded by pages that have a map.
+from OpenStreetMap; imagery: Mapbox Satellite). Each map is *stylized* or
+*satellite*. The stylized styles, one per color scheme, are our own and live
+in `frontend/src/editor/mapStyles.ts`: colors from the themes' tokens, the
+land a shade off the page background, no points of interest, quiet roads,
+few names (cities, towns, street names only zoomed in close). Satellite
+shows the same few names over the imagery. Mapbox GL (~530 kB gzipped) is
+only loaded by pages that have a map.
 
 - **Token**: a *public* Mapbox token (`pk.…`) as `VITE_MAPBOX_TOKEN` in the
   root `.env` (see Deployment); compose.yml passes it to the frontend build.
@@ -109,9 +112,10 @@ accident. One extension list for both (`extensions.ts`).
   address or coordinates (`locations.ts` reads them). Layouts like images:
   one map (25–100 % wide, left/center/right) or map left/right of text (1/3
   or 1/2). Per map: zoom, label at the pin, caption, shape (16:9, 4:3, 1:1,
-  3:4). Readers see a fixed view (the pin in the middle); a click offers the
-  place in Google Maps, Apple Maps or OpenStreetMap. One map style per color
-  scheme (`mapStyles.ts`), switching with the theme.
+  3:4), stylized or satellite. Readers see a fixed view (the pin in the
+  middle); a click offers the place in Google Maps, Apple Maps or
+  OpenStreetMap. Stylized maps have one style per color scheme
+  (`mapStyles.ts`), switching with the theme.
 - **LaTeX** formulas (KaTeX), in the text or on their own line.
 - Undo/redo, dividers.
 
