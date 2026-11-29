@@ -5,7 +5,7 @@ import { Icon } from '@teeetime/teaz-pro-ui'
 import { api, ApiError } from '@/api'
 import { useAuth } from '@/auth'
 import { CURRENT_WIKI, WIKI, type WikiContext } from '@/keys'
-import { loadMyWikis, rememberWiki } from '@/state'
+import { loadMyWikis, pagesDrawerOpen as sidebarOpen, rememberWiki } from '@/state'
 import { notifyError } from '@/feedback'
 import type { TreeNode, WikiDetail } from '@/types'
 import NodeTree from '@/components/NodeTree.vue'
@@ -26,7 +26,6 @@ const currentWiki = inject(CURRENT_WIKI)!
 const wiki = ref<WikiDetail | null>(null)
 const tree = ref<TreeNode[]>([])
 const notFound = ref(false)
-const sidebarOpen = ref(false)
 const subscribing = ref(false)
 
 async function reloadWiki() {
@@ -53,6 +52,7 @@ async function load() {
 watch(() => props.wikiId, load, { immediate: true })
 onBeforeUnmount(() => {
   currentWiki.value = null
+  sidebarOpen.value = false
 })
 
 // Close the drawer (narrow screens) whenever a page opens.
