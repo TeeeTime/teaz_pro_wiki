@@ -12,6 +12,12 @@ export async function loadMyWikis(): Promise<void> {
   myWikisLoaded.value = true
 }
 
+/**
+ * Whether the pages drawer (sidebar on narrow screens) is open. Shared so the
+ * wiki switcher can close it when it opens, instead of opening beneath it.
+ */
+export const pagesDrawerOpen = ref(false)
+
 const LAST_WIKI_KEY = 'wiki:last'
 
 /** The home page opens the wiki the user had open last. */

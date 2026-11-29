@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Icon } from '@teeetime/teaz-pro-ui'
 import { useAuth } from '@/auth'
-import { myWikis } from '@/state'
+import { myWikis, pagesDrawerOpen } from '@/state'
 import { usePopover } from '@/popover'
 import { wikiPath } from '@/paths'
 import type { Relation, WikiDetail, WikiSummary } from '@/types'
@@ -17,6 +17,11 @@ const props = defineProps<{ current: WikiDetail | null }>()
 const auth = useAuth()
 const root = ref<HTMLElement | null>(null)
 const { open, toggle, close } = usePopover(root)
+
+// On narrow screens the pages drawer would cover the list: close it.
+watch(open, (isOpen) => {
+  if (isOpen) pagesDrawerOpen.value = false
+})
 
 const GROUPS: { label: string; relations: Relation[] }[] = [
   { label: 'My wikis', relations: ['OWNER'] },
