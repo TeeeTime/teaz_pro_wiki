@@ -14,7 +14,7 @@ export async function loadMyWikis(): Promise<void> {
 
 /**
  * Whether the pages drawer (sidebar on narrow screens) is open. Shared so the
- * wiki switcher can close it when it opens, instead of opening beneath it.
+ * wiki switcher and the search box can close it, instead of opening beneath it.
  */
 export const pagesDrawerOpen = ref(false)
 
