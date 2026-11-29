@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { Icon } from '@teeetime/teaz-pro-ui'
 import { api } from '@/api'
 import { usePopover } from '@/popover'
+import { pagesDrawerOpen } from '@/state'
 import { nodePath, parentTitles } from '@/paths'
 import { highlight } from '@/highlight'
 import { WIKI } from '@/keys'
@@ -67,6 +68,12 @@ function openAll() {
   router.push({ path: `/${props.wikiId}/-/search`, query: { q: query.value.trim() } })
 }
 
+// On narrow screens the pages drawer would cover the results: close it.
+function onFocus() {
+  pagesDrawerOpen.value = false
+  if (hits.value.length) show()
+}
+
 function onKeydown(event: KeyboardEvent) {
   const shown = Math.min(hits.value.length, SHOWN)
   if (event.key === 'ArrowDown') {
@@ -95,7 +102,7 @@ function onKeydown(event: KeyboardEvent) {
       placeholder="Search this wiki"
       aria-label="Search this wiki"
       autocomplete="off"
-      @focus="hits.length && show()"
+      @focus="onFocus"
       @keydown="onKeydown"
     />
     <div v-if="open" class="popover search__results">
