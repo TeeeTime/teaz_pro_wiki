@@ -37,7 +37,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
       >
         <header class="modal__header">
           <h2 class="modal__title">{{ title }}</h2>
-          <button type="button" class="icon-btn" aria-label="Close" @click="emit('close')">
+          <button type="button" class="btn btn--icon btn--ghost" aria-label="Close" @click="emit('close')">
             <Icon name="x" />
           </button>
         </header>

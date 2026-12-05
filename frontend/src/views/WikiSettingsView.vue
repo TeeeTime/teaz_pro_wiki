@@ -314,7 +314,7 @@ const ROLE_TEXT: Record<MemberRole, string> = {
               <option value="EDITOR">Editor</option>
               <option value="VIEWER">Viewer</option>
             </select>
-            <button type="button" class="icon-btn" :aria-label="`Remove ${member.user.name}`" title="Remove" @click="removeMember(member)">
+            <button type="button" class="btn btn--icon btn--ghost" :aria-label="`Remove ${member.user.name}`" title="Remove" @click="removeMember(member)">
               <Icon name="x" />
             </button>
           </li>

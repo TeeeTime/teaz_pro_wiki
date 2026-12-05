@@ -99,7 +99,7 @@ function onDragEnd() {
         <div v-if="isCategory" ref="addRoot" class="item__menu">
           <button
             type="button"
-            class="icon-btn item__action"
+            class="btn btn--icon btn--ghost btn--small item__action"
             :aria-label="`Add to ${node.title}`"
             title="Add"
             @click="takesCategories ? add.toggle() : actions.newPage(node)"
@@ -121,7 +121,7 @@ function onDragEnd() {
         <div ref="menuRoot" class="item__menu">
           <button
             type="button"
-            class="icon-btn item__action"
+            class="btn btn--icon btn--ghost btn--small item__action"
             :aria-label="`Actions for ${node.title}`"
             title="More"
             @click="menu.toggle()"
@@ -277,15 +277,18 @@ function onDragEnd() {
   position: relative;
 }
 
+/* Compact in the dense tree; full size on touch (controls.css). */
 .item__action {
   width: 26px;
-  height: 26px;
+  min-height: 26px;
   opacity: 0;
 }
 
-.item__action .icon {
-  width: 16px;
-  height: 16px;
+@media (pointer: coarse) {
+  .item__action {
+    width: 36px;
+    min-height: 36px;
+  }
 }
 
 /* Always visible on touch screens and while in use, otherwise on hover. */

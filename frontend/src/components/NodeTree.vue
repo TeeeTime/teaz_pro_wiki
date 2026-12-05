@@ -182,7 +182,7 @@ const categoryParent = computed(() => (dialog.value?.type === 'category' ? dialo
       <button
         v-if="canEdit"
         type="button"
-        class="icon-btn"
+        class="btn btn--icon btn--ghost btn--small"
         title="New category"
         aria-label="New category"
         @click="actions.newCategory(null)"

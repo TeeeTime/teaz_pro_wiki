@@ -112,7 +112,7 @@ const isMember = computed(() => wiki.value && wiki.value.level !== 'READER')
     <div class="wiki-bar">
       <button
         type="button"
-        class="icon-btn wiki-bar__menu"
+        class="btn btn--icon btn--ghost wiki-bar__menu"
         aria-label="Show pages"
         :aria-expanded="sidebarOpen"
         @click="sidebarOpen = !sidebarOpen"
